@@ -122,7 +122,12 @@ void AVerificationDirector::Tick(float DeltaSeconds)
 		{
 			if (APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0))
 			{
-				PC->DisableInput(PC);  // a nudged mouse would turn the camera away from what is being checked
+				// A nudged mouse would turn the camera away from what is being checked. The character takes input separately.
+				PC->DisableInput(PC);
+				if (APawn* Pawn = PC->GetPawn())
+				{
+					Pawn->DisableInput(PC);
+				}
 				if (AHalqavarHUD* HUD = PC->GetHUD<AHalqavarHUD>())
 				{
 					HUD->bHidden = true;
