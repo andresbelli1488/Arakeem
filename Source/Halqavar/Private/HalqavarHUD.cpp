@@ -4,6 +4,7 @@
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
+#include "Flapwing.h"
 #include "HalqavarCharacter.h"
 #include "LandmarkMarker.h"
 
@@ -78,21 +79,44 @@ void AHalqavarHUD::DrawHUD()
 	const ADayCycle* Cycle = ADayCycle::Find(GetWorld());
 	const float Hour = Cycle ? Cycle->Hour : 0.f;
 	const AHalqavarCharacter* Explorer = Cast<AHalqavarCharacter>(Pawn);
+	const AFlapwing* Vehicle = Explorer ? Explorer->GetVehicle() : nullptr;
+	const FString Mode = Vehicle
+		? FString::Printf(TEXT("Saltwing   %.0f km/h   %.0f m above ground"), Vehicle->GetSpeed() * 0.036f, Vehicle->GetHeight() * 0.01f)
+		: FString(Explorer && Explorer->IsFlyingFree() ? TEXT("Flying") : TEXT("On foot"));
 	const FString Status = FString::Printf(TEXT("%s   %02d:%02d   %s"),
 		Place ? *Place->Title : TEXT("Open desert"),
 		FMath::FloorToInt(Hour), FMath::FloorToInt(FMath::Frac(Hour) * 60.f),
-		Explorer && Explorer->IsFlyingFree() ? TEXT("Flying") : TEXT("On foot"));
+		*Mode);
 	DrawLine(Status, 40.f * Unit, Canvas->ClipY - 70.f * Unit, 1.5f * Unit, Lime);
+
+	const FString Prompt = Explorer ? Explorer->GetUsePrompt() : FString();
+	if (!Prompt.IsEmpty())
+	{
+		float PromptWidth = 0.f, PromptHeight = 0.f;
+		GetTextSize(Prompt, PromptWidth, PromptHeight, GEngine->GetLargeFont(), 2.0f * Unit);
+		const float PlateWidth = PromptWidth + 60.f * Unit;
+		DrawRect(Plate, (Canvas->ClipX - PlateWidth) * 0.5f, Canvas->ClipY * 0.76f - 12.f * Unit, PlateWidth, PromptHeight + 24.f * Unit);
+		DrawLine(Prompt, Canvas->ClipX * 0.5f, Canvas->ClipY * 0.76f, 2.0f * Unit, Lime, true);
+	}
 
 	if (bShowHelp)
 	{
 		static const TCHAR* Lines[] = {
 			TEXT("WASD  move      Shift  sprint      Space  jump / rise      Ctrl  sink"),
-			TEXT("F  fly on/off      Q / E  previous / next place      [ / ]  turn back / advance time"),
+			TEXT("E  use: open doors, board or leave the Saltwing      V  first / third person      M  music"),
+			TEXT("Saltwing:  W / S  speed      A / D  turn      Space / Ctrl  climb / descend      Shift  boost"),
+			TEXT("F  free flight      Q / R  previous / next place      [ / ]  turn back / advance time"),
 			TEXT("H  hide this help"),
 		};
 		const float Step = 36.f * Unit;
-		DrawRect(Plate, 24.f * Unit, 24.f * Unit, 700.f * Unit, UE_ARRAY_COUNT(Lines) * Step + 24.f * Unit);
+		float HelpWidth = 0.f;
+		for (const TCHAR* Line : Lines)
+		{
+			float LineWidth = 0.f, LineHeight = 0.f;
+			GetTextSize(Line, LineWidth, LineHeight, GEngine->GetLargeFont(), 1.4f * Unit);
+			HelpWidth = FMath::Max(HelpWidth, LineWidth);
+		}
+		DrawRect(Plate, 24.f * Unit, 24.f * Unit, HelpWidth + 40.f * Unit, UE_ARRAY_COUNT(Lines) * Step + 24.f * Unit);
 		float Y = 38.f * Unit;
 		for (const TCHAR* Line : Lines)
 		{

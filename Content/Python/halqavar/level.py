@@ -12,7 +12,7 @@ ACTORS = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 MESHES = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
 
 
-def make_mesh(name, mesh, materials, soft=()):
+def make_mesh(name, mesh, materials, soft=(), root=ROOT):
     """One Nanite static mesh with a material slot per kit material. Collision uses the exact triangles."""
     dyn = unreal.DynamicMesh()
     unreal.GeometryScript_Materials.enable_material_i_ds(dyn)
@@ -31,7 +31,7 @@ def make_mesh(name, mesh, materials, soft=()):
     if dyn.get_triangle_count() != mesh.triangle_count():
         raise RuntimeError(f"{name}: {dyn.get_triangle_count()} of {mesh.triangle_count()} triangles survived the import")
 
-    path = f"{ROOT}/Meshes/SM_{name}"
+    path = f"{root}/Meshes/SM_{name}"
     nanite = unreal.MeshNaniteSettings()
     # The fallback mesh is what ray tracing and collision see, so keep all of it.
     nanite.set_editor_properties({"enabled": True, "fallback_target": unreal.NaniteFallbackTarget.PERCENT_TRIANGLES, "fallback_percent_triangles": 1.0,

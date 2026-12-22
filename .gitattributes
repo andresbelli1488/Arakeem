@@ -1,3 +1,4 @@
 *.uasset binary
 *.umap binary
 *.png binary
+*.wav binary
